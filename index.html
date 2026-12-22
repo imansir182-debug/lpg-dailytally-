@@ -115,7 +115,7 @@
       }
     });
 
-    onAuthStateChanged(auth, async (user) => {
+    statusEl.textContent = "AUTH-OK: " + (user ? user.uid : "no-user");
       if (!user) {
         appBox.classList.add("hidden");
         authBox.classList.remove("hidden");

@@ -130,11 +130,10 @@
       try {
         const userDocRef = doc(db, "users", user.uid);
         const snap = await getDoc(userDocRef);
-        currentRole = snap.exists() && snap.data().role ? snap.data().role : "staff";
+                const rawRole = snap.exists() ? (snap.data().role || "") : "";
+        currentRole = String(rawRole).trim().toLowerCase() || "staff";
         roleBadge.textContent = currentRole;
-        statusEl.textContent = user.uid === "g3KVBrvnnvdjn2RfRnxTvxNsPtL2"
-          ? "Manager profile loaded."
-          : "Profile loaded.";
+        statusEl.textContent = `UID: ${user.uid} | role: ${currentRole}`;
       } catch (err) {
         statusEl.textContent = "Role check warning: " + err.message;
       }

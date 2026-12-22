@@ -123,7 +123,7 @@ document.getElementById("status").textContent = "JS-STARTED";
         statusEl.textContent = "Save failed: " + err.message;
       }
     });
-
+onAuthStateChanged(auth, async (user) => {
     statusEl.textContent = "AUTH-OK: " + (user ? user.uid : "no-user");
       if (!user) {
         appBox.classList.add("hidden");
@@ -162,6 +162,6 @@ document.getElementById("status").textContent = "JS-STARTED";
         tallyList.innerHTML = rows.join("") || "<div class='muted'>No tallies yet.</div>";
       });
     });
-  </script>
+ }); </script>
 </body>
 </html>

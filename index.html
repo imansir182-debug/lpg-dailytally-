@@ -128,15 +128,19 @@
       userEmail.textContent = user.email || user.uid;
 
       try {
+  statusEl.textContent = "Checking role...";
   const userDocRef = doc(db, "users", user.uid);
-  const snap = await getDoc(userDocRef);
+  const snap = await Promise.race([
+    getDoc(userDocRef),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("getDoc-timeout")), 6000))
+  ]);
   const rawRole = snap.exists() ? (snap.data().role || "") : "";
   currentRole = String(rawRole).trim().toLowerCase() || "staff";
-  roleBadge.textContent = `${currentRole} (ex:${snap.exists()})`;
-  statusEl.textContent = `UID: ${user.uid} | role: ${currentRole}`;
+  roleBadge.textContent = currentRole + " (ex:" + snap.exists() + ")";
+  statusEl.textContent = "UID: " + user.uid + " | role: " + currentRole;
 } catch (err) {
   roleBadge.textContent = "err";
-  statusEl.textContent = `UID: ${user.uid} | ERR: ${err.code || err.message}`;
+  statusEl.textContent = "UID: " + user.uid + " | ERR: " + (err.code || err.message);
       }
 
       const q = query(collection(db, "lpg_tallies"), orderBy("createdAt", "desc"), limit(15));

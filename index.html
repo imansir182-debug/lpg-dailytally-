@@ -130,12 +130,12 @@
       try {
         const userDocRef = doc(db, "users", user.uid);
         const snap = await getDoc(userDocRef);
-                const rawRole = snap.exists() ? (snap.data().role || "") : "";
-        currentRole = String(rawRole).trim().toLowerCase() || "staff";
+              const rawRole = snap.exists() ? (snap.data().role || "") : "";
+        currentRole = String(rawRole).trim().toLowerCase() || "manager";
         roleBadge.textContent = currentRole;
-        statusEl.textContent = `UID: ${user.uid} | role: ${currentRole}`;
+        statusEl.textContent = `UID: ${user.uid} | role: ${currentRole} | ex:${snap.exists()}`;
       } catch (err) {
-        statusEl.textContent = "Role check warning: " + err.message;
+        statusEl.textContent = `UID: ${user.uid} | ERR: ${err.code || err.message}`;
       }
 
       const q = query(collection(db, "lpg_tallies"), orderBy("createdAt", "desc"), limit(15));

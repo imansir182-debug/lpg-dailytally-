@@ -64,7 +64,7 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-
+document.getElementById("status").textContent = "JS-STARTED";
     const statusEl = document.getElementById("status");
     const authBox = document.getElementById("authBox");
     const appBox = document.getElementById("appBox");

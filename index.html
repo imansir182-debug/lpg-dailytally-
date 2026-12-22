@@ -28,7 +28,7 @@
       <input id="email" type="email" placeholder="Email" autocomplete="email" />
       <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
       <button id="loginBtn">Sign In</button>
-    </div>
+    </div/
 
     <div id="appBox" class="hidden">
       <p><span id="roleBadge" class="badge">role</span> <span id="userEmail" class="muted"></span></p>
@@ -128,14 +128,15 @@
       userEmail.textContent = user.email || user.uid;
 
       try {
-        const userDocRef = doc(db, "users", user.uid);
-        const snap = await getDoc(userDocRef);
-              const rawRole = snap.exists() ? (snap.data().role || "") : "";
-                currentRole = String(rawRole).trim().toLowerCase() || "staff";
-        roleBadge.textContent = currentRole;
-        statusEl.textContent = `UID: ${user.uid} | role: ${currentRole}`;
-      } catch (err) {
-        statusEl.textContent = `UID: ${user.uid} | ERR: ${err.code || err.message}`;
+  const userDocRef = doc(db, "users", user.uid);
+  const snap = await getDoc(userDocRef);
+  const rawRole = snap.exists() ? (snap.data().role || "") : "";
+  currentRole = String(rawRole).trim().toLowerCase() || "staff";
+  roleBadge.textContent = `${currentRole} (ex:${snap.exists()})`;
+  statusEl.textContent = `UID: ${user.uid} | role: ${currentRole}`;
+} catch (err) {
+  roleBadge.textContent = "err";
+  statusEl.textContent = `UID: ${user.uid} | ERR: ${err.code || err.message}`;
       }
 
       const q = query(collection(db, "lpg_tallies"), orderBy("createdAt", "desc"), limit(15));

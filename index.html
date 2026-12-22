@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPG Daily Tally</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f6f8; color: #111; }
+    .card { max-width: 520px; margin: 24px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    .muted { color: #555; font-size: .92rem; }
+    input, button { width: 100%; padding: 10px 12px; margin-top: 10px; border-radius: 8px; border: 1px solid #d0d5dd; font-size: 1rem; box-sizing: border-box; }
+    button { background: #0f52ba; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e4e7ec; color: #111; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #eef4ff; color: #0f52ba; font-size: .82rem; font-weight: 600; }
+    .log { margin-top: 14px; padding: 10px; background: #f9fafb; border-radius: 8px; font-size: .9rem; max-height: 220px; overflow: auto; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>LPG Daily Tally</h1>
+    <div id="status" class="muted">Connecting...</div>
+
+    <div id="authBox" class="hidden">
+      <input id="email" type="email" placeholder="Email" autocomplete="email" />
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="loginBtn">Sign In</button>
+    </div>
+
+    <div id="appBox" class="hidden">
+      <p><span id="roleBadge" class="badge">role</span> <span id="userEmail" class="muted"></span></p>
+      <div class="row">
+        <input id="cylinders" type="number" min="0" step="1" placeholder="Cylinders sold" />
+        <input id="amount" type="number" min="0" step="0.01" placeholder="Amount (₦)" />
+      </div>
+      <button id="saveTallyBtn">Save Daily Tally</button>
+      <button id="logoutBtn" class="secondary">Sign Out</button>
+      <div id="tallyList" class="log"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "FIREBASE_CONFIG_HERE",
+      authDomain: "FIREBASE_CONFIG_HERE",
+      projectId: "FIREBASE_CONFIG_HERE",
+      storageBucket: "FIREBASE_CONFIG_HERE",
+      messagingSenderId: "FIREBASE_CONFIG_HERE",
+      appId: "FIREBASE_CONFIG_HERE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const statusEl = document.getElementById("status");
+    const authBox = document.getElementById("authBox");
+    const appBox = document.getElementById("appBox");
+    const roleBadge = document.getElementById("roleBadge");
+    const userEmail = document.getElementById("userEmail");
+    const tallyList = document.getElementById("tallyList");
+
+    let currentRole = "staff";
+    let unsubscribeTallies = null;
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      statusEl.textContent = "Signing in...";
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        statusEl.textContent = "Login failed: " + err.message;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      if (unsubscribeTallies) unsubscribeTallies();
+      await signOut(auth);
+    });
+
+    document.getElementById("saveTallyBtn").addEventListener("click", async () => {
+      const cylinders = Number(document.getElementById("cylinders").value || 0);
+      const amount = Number(document.getElementById("amount").value || 0);
+      const user = auth.currentUser;
+      if (!user) return;
+
+      statusEl.textContent = "Saving tally...";
+      try {
+        await addDoc(collection(db, "lpg_tallies"), {
+          uid: user.uid,
+          email: user.email,
+          role: currentRole,
+          cylinders,
+          amount,
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("cylinders").value = "";
+        document.getElementById("amount").value = "";
+        statusEl.textContent = "Saved.";
+      } catch (err) {
+        statusEl.textContent = "Save failed: " + err.message;
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        appBox.classList.add("hidden");
+        authBox.classList.remove("hidden");
+        statusEl.textContent = "Sign in to continue.";
+        return;
+      }
+
+      authBox.classList.add("hidden");
+      appBox.classList.remove("hidden");
+      userEmail.textContent = user.email || user.uid;
+
+      try {
+        const userDocRef = doc(db, "users", user.uid);
+        const snap = await getDoc(userDocRef);
+        currentRole = snap.exists() && snap.data().role ? snap.data().role : "staff";
+        roleBadge.textContent = currentRole;
+        statusEl.textContent = user.uid === "g3KVBrvnnvdjn2RfRnxTvxNsPtL2"
+          ? "Manager profile loaded."
+          : "Profile loaded.";
+      } catch (err) {
+        statusEl.textContent = "Role check warning: " + err.message;
+      }
+
+      const q = query(collection(db, "lpg_tallies"), orderBy("createdAt", "desc"), limit(15));
+      unsubscribeTallies = onSnapshot(q, (snapshot) => {
+        const rows = [];
+        snapshot.forEach((d) => {
+          const data = d.data();
+          rows.push(`<div><strong>${data.cylinders ?? 0}</strong> cyl — ₦${data.amount ?? 0} <span class="muted">(${data.email || data.uid})</span></div>`);
+        });
+        tallyList.innerHTML = rows.join("") || "<div class='muted'>No tallies yet.</div>";
+      });
+    });
+  </script>
+</body>
+</html>

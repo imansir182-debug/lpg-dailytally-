@@ -41,7 +41,16 @@
       <div id="tallyList" class="log"></div>
     </div>
   </div>
-
+<script>
+  window.addEventListener("error", function (e) {
+    var el = document.getElementById("status");
+    if (el) el.textContent = "ERR: " + (e.message || e.type || "module-load-failed");
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    var el = document.getElementById("status");
+    if (el) el.textContent = "PROMISE-ERR: " + (e.reason && e.reason.message ? e.reason.message : e.reason);
+  });
+</script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {

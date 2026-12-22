@@ -126,14 +126,14 @@ document.getElementById("status").textContent = "JS-STARTED";
 onAuthStateChanged(auth, async (user) => {
     statusEl.textContent = "AUTH-OK: " + (user ? user.uid : "no-user");
       if (!user) {
-        appBox.classList.add("hidden");
-        authBox.classList.remove("hidden");
+        appBox?.classList.add("hidden");
+        authBox?.classList.remove("hidden");
         statusEl.textContent = "Sign in to continue.";
         return;
       }
 
-      authBox.classList.add("hidden");
-      appBox.classList.remove("hidden");
+      authBox?.classList.add("hidden");
+      appBox?.classList.remove("hidden");
       userEmail.textContent = user.email || user.uid;
 
       try {
